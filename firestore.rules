@@ -1,0 +1,172 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: incomes
+// Document ID: auto-generated incomeId
+// Fields:
+//   - user_id: string (required, immutable, must equal request.auth.uid) - Owner UID
+//   - nama_transaksi: string (required, length 2..80) - Income transaction title
+//   - kategori: string (required, one of ['Gaji', 'Bisnis', 'Hadiah', 'Lainnya']) - Income category
+//   - jumlah: int | float (required, > 0) - Income amount in IDR
+//   - tanggal: timestamp (required) - Transaction date
+//   - created_at: timestamp (required, immutable) - Server creation timestamp
+//
+// Collection: expenses
+// Document ID: auto-generated expenseId
+// Fields:
+//   - user_id: string (required, immutable, must equal request.auth.uid) - Owner UID
+//   - nama_transaksi: string (required, length 2..80) - Expense transaction title
+//   - kategori: string (required, one of ['Makanan', 'Transportasi', 'Belanja', 'Pendidikan', 'Tagihan', 'Kesehatan', 'Lainnya']) - Expense category
+//   - jumlah: int | float (required, > 0) - Expense amount in IDR
+//   - tanggal: timestamp (required) - Transaction date
+//   - created_at: timestamp (required, immutable) - Server creation timestamp
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the existing document via user_id
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.user_id;
+    }
+
+    // Verify user_id hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('user_id' in request.resource.data) ||
+        request.resource.data.user_id == request.auth.uid;
+    }
+
+    // Ensure user_id field is not modified on update
+    function uidNotModified() {
+      return !('user_id' in request.resource.data) ||
+        request.resource.data.user_id == resource.data.user_id;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidIncome(data) {
+      let allowedFields = [
+        'user_id',
+        'nama_transaksi',
+        'kategori',
+        'jumlah',
+        'tanggal',
+        'created_at'
+      ];
+      let validCategories = ['Gaji', 'Bisnis', 'Hadiah', 'Lainnya'];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        data.user_id is string &&
+        data.user_id == request.auth.uid &&
+        data.nama_transaksi is string &&
+        data.nama_transaksi.size() >= 2 &&
+        data.nama_transaksi.size() <= 80 &&
+        data.kategori is string &&
+        data.kategori in validCategories &&
+        (data.jumlah is int || data.jumlah is float) &&
+        data.jumlah > 0 &&
+        data.tanggal is timestamp &&
+        data.created_at is timestamp;
+    }
+
+    function isValidExpense(data) {
+      let allowedFields = [
+        'user_id',
+        'nama_transaksi',
+        'kategori',
+        'jumlah',
+        'tanggal',
+        'created_at'
+      ];
+      let validCategories = [
+        'Makanan',
+        'Transportasi',
+        'Belanja',
+        'Pendidikan',
+        'Tagihan',
+        'Kesehatan',
+        'Lainnya'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        data.user_id is string &&
+        data.user_id == request.auth.uid &&
+        data.nama_transaksi is string &&
+        data.nama_transaksi.size() >= 2 &&
+        data.nama_transaksi.size() <= 80 &&
+        data.kategori is string &&
+        data.kategori in validCategories &&
+        (data.jumlah is int || data.jumlah is float) &&
+        data.jumlah > 0 &&
+        data.tanggal is timestamp &&
+        data.created_at is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /incomes/{incomeId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidIncome(request.resource.data);
+      allow update: if isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['user_id', 'created_at']) &&
+        isValidIncome(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidExpense(request.resource.data);
+      allow update: if isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['user_id', 'created_at']) &&
+        isValidExpense(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

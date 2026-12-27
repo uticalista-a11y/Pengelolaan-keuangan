@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "569652220572",
+    "project_id": "pengelolaan-keuangan-36afe",
+    "storage_bucket": "pengelolaan-keuangan-36afe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:569652220572:android:7e5eb504b5e95e8c221359",
+        "android_client_info": {
+          "package_name": "com.example.flutter_pengelolaan_keuangan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVDoHBQS7XmFwfqHxzfNMOMsubChY-yJg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
