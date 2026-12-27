@@ -116,7 +116,7 @@ class _FirebaseConfigErrorScreen extends StatelessWidget {
                         'Aplikasi belum terhubung ke proyek Firebase. Pastikan file konfigurasi Firebase (seperti google-services.json, GoogleService-Info.plist, atau firebase_options.dart) sudah ditambahkan dan provider Email/Password diaktifkan.',
                         style: TextStyle(
                           color: AppColors.textSecondary,
-                          height: 1.45,
+                          height: 1.46,
                         ),
                       ),
                       const SizedBox(height: 16),
