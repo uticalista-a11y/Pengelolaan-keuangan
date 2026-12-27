@@ -1,3 +1,2 @@
-# flutter_pengelolaan_keuangan
-
-A new Flutter project.
+# Pengelolaan-keuangan
+Aplikasi Pengelolaan Keuangan Pribadi
